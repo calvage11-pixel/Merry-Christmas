@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merry Christmas</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #071b16;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+
+  // true = stars twinkle, false = stars stay still
+  const TWINKLE = true;
+
+  const COLORS = ['red', 'yellow', 'cyan', 'magenta', 'lime', 'orange', 'deepskyblue'];
+
+  // Tree stars, same layout as the Python version
+  const stars = [];
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col <= row; col++) {
+      stars.push({
+        x: (col - row / 2) * 35,
+        y: 230 - row * 32,
+        size: 18,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+  const topStar = { x: 0, y: 255, size: 40, color: 'gold', phase: 0 };
+
+  let W = 0, H = 0, S = 1, CX = 0, CY = 0;
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Fit the whole design (about 420 x 480 units) into the screen
+    S = Math.min(W / 420, H / 480);
+    CX = W / 2;
+    CY = H / 2 + 55 * S; // centers the tree and text vertically
+  }
+
+  function toScreen(x, y) {
+    return [CX + x * S, CY - y * S];
+  }
+
+  function drawStar(s, alpha) {
+    const [sx, sy] = toScreen(s.x, s.y);
+    const r = s.size * S;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = s.color;
+    ctx.beginPath();
+    let px = sx, py = sy, h = 0;
+    ctx.moveTo(px, py);
+    for (let i = 0; i < 5; i++) {
+      px += Math.cos(h) * r;
+      py -= Math.sin(h) * r;
+      ctx.lineTo(px, py);
+      h -= 144 * Math.PI / 180; // turn right 144 degrees
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawText(text, y, font, color) {
+    const [x, sy] = toScreen(0, y);
+    ctx.fillStyle = color;
+    ctx.font = font;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, sy);
+  }
+
+  function draw(time) {
+    ctx.fillStyle = '#071b16';
+    ctx.fillRect(0, 0, W, H);
+
+    for (const s of stars) {
+      const alpha = TWINKLE ? 0.6 + 0.4 * Math.sin(time * 0.003 + s.phase) : 1;
+      drawStar(s, alpha);
+    }
+    drawStar(topStar, TWINKLE ? 0.75 + 0.25 * Math.sin(time * 0.004) : 1);
+
+    drawText('MERRY CHRISTMAS', -120, `bold ${14 * S}px Arial, sans-serif`, 'gold');
+    drawText('Wishing You Joy & Happiness!', -150, `italic ${10 * S}px Arial, sans-serif`, 'white');
+    drawText('From: Calvin', -175, `${9 * S}px Arial, sans-serif`, 'lightgray');
+
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(draw);
+</script>
+</body>
+</html>
